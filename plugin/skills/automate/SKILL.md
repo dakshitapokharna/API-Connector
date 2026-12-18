@@ -28,7 +28,16 @@ List what the user must provide, with short steps for getting each item. Prefer 
 
 Wait for the user before continuing if something is required from them.
 
-## 4. Write the code
+## 4. Write the tests first
+Write `tests/test_<name>.py`, where `<name>` is `<source>_to_<target>`, before the code. Read `tests/conftest.py` and `tests/test_usgs_to_ntfy.py` first and follow them.
+
+- Build the fake responses from the **documentation's** response format, not from what you expect your code to do.
+- Cover: a normal event (check exactly what gets sent), no events, `--dry-run` sends nothing, a server error, and a wrong key or token if the API uses one.
+- Use made-up values for settings with `monkeypatch.setenv`.
+
+Then lock them: `.venv\Scripts\python "${CLAUDE_PLUGIN_ROOT}/scripts/check.py" lock <name>` (on macOS or Linux, `.venv/bin/python`).
+
+## 5. Write the code
 Write one file, `automations/<source>_to_<target>.py`, in the same shape as `automations/hn_to_ntfy.py` (read it first):
 
 - `get_new_events(...)` returns a list of events. Each event has a stable unique id, so that duplicates can be skipped later.
@@ -39,10 +48,15 @@ Write one file, `automations/<source>_to_<target>.py`, in the same shape as `aut
 
 Do not overwrite an existing automation without asking.
 
-## 5. Try it without sending
-Run `.venv\Scripts\python automations/<file>.py --dry-run` (on macOS or Linux, `.venv/bin/python`). If it fails, read the error, fix the code and run again, at most 5 times. If it still fails, report the error.
+## 6. Test and fix (the loop)
+Run `.venv\Scripts\python "${CLAUDE_PLUGIN_ROOT}/scripts/check.py" run <name>`. If it fails, read the error, find the cause, change **only the automation file**, and run it again. Stop when it prints `PASSED` or `STOP`.
+
+Never edit the locked files, skip a test or write code that only detects the test. If you believe a test is wrong, show the user the documentation that says so, and use `reset` only after they agree.
+
+## 7. Try it without sending
+Run `.venv\Scripts\python automations/<name>.py --dry-run`. The mocks can be wrong, so this checks against the real API. If it fails because the code or the mock misread the documentation, tell the user, correct both, and ask before using `reset`.
 
 Never run it without `--dry-run` unless the user says yes.
 
-## 6. Report
-Say in plain English what the automation does, which documentation pages you used, the dry run result, and the command that runs it for real. Say that it has no automated tests yet, so it is a draft, and that each run may repeat earlier events.
+## 8. Report
+Say in plain English what the automation does, which documentation pages you used, how many loop runs it took, the dry run result, and the command that runs it for real. Say that each run may repeat earlier events.
