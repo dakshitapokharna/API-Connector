@@ -1,0 +1,10 @@
+# secrets: never save these to Git
+.env
+
+# files Python creates by itself
+.venv/
+__pycache__/
+.pytest_cache/
+
+# local database
+*.db
